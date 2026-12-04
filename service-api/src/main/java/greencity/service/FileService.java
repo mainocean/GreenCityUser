@@ -5,7 +5,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 public interface FileService {
     /**
-     * Upload file to Azure Cloud Storage.
+     * Upload file to cloud storage.
      *
      * @param file file to save.
      * @return public url of file.
@@ -13,7 +13,7 @@ public interface FileService {
     String upload(MultipartFile file);
 
     /**
-     * Upload files to Azure Cloud Storage.
+     * Upload files to cloud storage.
      *
      * @param files list of files to save.
      * @return list of public files urls.
@@ -29,14 +29,14 @@ public interface FileService {
     MultipartFile convertToMultipartImage(String image);
 
     /**
-     * Delete file from Azure Cloud Storage.
+     * Delete file from cloud storage.
      *
      * @param path public file url.
      */
     void delete(String path);
 
     /**
-     * Delete files from Azure Cloud Storage.
+     * Delete files from cloud storage.
      *
      * @param paths public file urls.
      */
