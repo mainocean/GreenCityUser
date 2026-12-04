@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -15,11 +16,14 @@ import greencity.exception.exceptions.ImageUrlParseException;
 import greencity.exception.exceptions.NotSavedException;
 import greencity.properties.FileStorageProperties;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -54,34 +58,81 @@ class GcsFileServiceTest {
         when(properties.getPublicUrl()).thenReturn(BASE);
     }
 
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0};
+    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0};
+    private static final byte[] GIF = {'G', 'I', 'F', '8', '9', 'a', 0};
+    private static final byte[] WEBP = {'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P', 0};
+
     @Test
-    void upload_storesObjectAndReturnsPublicUrl() throws IOException {
+    void upload_storesObjectAndReturnsPublicUrl() {
         enabled();
         when(properties.getPrefix()).thenReturn("avatars/");
-        MultipartFile file = new MockMultipartFile("file", "Me Photo.PNG", "image/png",
-            "data".getBytes(StandardCharsets.UTF_8));
+        MultipartFile file = new MockMultipartFile("file", "Me Photo.PNG", "image/png", PNG);
 
         String url = service.upload(file);
 
         ArgumentCaptor<BlobInfo> info = ArgumentCaptor.forClass(BlobInfo.class);
-        verify(storage).createFrom(info.capture(), any(InputStream.class));
+        verify(storage).create(info.capture(), eq(PNG));
         assertEquals(BUCKET, info.getValue().getBucket());
         assertEquals("image/png", info.getValue().getContentType());
         assertTrue(info.getValue().getName().matches("avatars/[0-9a-f-]{36}\\.png"));
         assertEquals(BASE + "/" + BUCKET + "/" + info.getValue().getName(), url);
     }
 
-    @Test
-    void upload_dropsSuspiciousExtension() throws IOException {
+    @ParameterizedTest
+    @MethodSource("images")
+    void upload_typeComesFromContentNotFromClient(byte[] content, String contentType, String extension) {
         enabled();
         when(properties.getPrefix()).thenReturn("");
-        MultipartFile file = new MockMultipartFile("file", "a.p/../ng", "image/png", new byte[] {1});
+        MultipartFile file = new MockMultipartFile("file", "evil.html", "text/html", content);
 
         service.upload(file);
 
         ArgumentCaptor<BlobInfo> info = ArgumentCaptor.forClass(BlobInfo.class);
-        verify(storage).createFrom(info.capture(), any(InputStream.class));
-        assertTrue(info.getValue().getName().matches("[0-9a-f-]{36}"));
+        verify(storage).create(info.capture(), eq(content));
+        assertEquals(contentType, info.getValue().getContentType());
+        assertTrue(info.getValue().getName().endsWith("." + extension));
+    }
+
+    static Stream<Arguments> images() {
+        return Stream.of(
+            Arguments.of(PNG, "image/png", "png"),
+            Arguments.of(JPEG, "image/jpeg", "jpg"),
+            Arguments.of(GIF, "image/gif", "gif"),
+            Arguments.of(WEBP, "image/webp", "webp"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("notImages")
+    void upload_notAnImage_throwsBadRequestAndStoresNothing(byte[] content) {
+        when(storageProvider.getIfAvailable()).thenReturn(storage);
+        when(properties.getBucket()).thenReturn(BUCKET);
+        MultipartFile file = new MockMultipartFile("file", "photo.png", "image/png", content);
+
+        assertThrows(BadRequestException.class, () -> service.upload(file));
+        verify(storage, never()).create(any(BlobInfo.class), any(byte[].class));
+    }
+
+    static Stream<Arguments> notImages() {
+        return Stream.of(
+            Arguments.of((Object) "<html><script>alert(1)</script></html>".getBytes(StandardCharsets.UTF_8)),
+            Arguments.of((Object) "<svg xmlns=\"http://www.w3.org/2000/svg\"/>".getBytes(StandardCharsets.UTF_8)),
+            Arguments.of((Object) new byte[] {'M', 'Z', 0, 0}),
+            Arguments.of((Object) new byte[] {'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E'}),
+            Arguments.of((Object) new byte[] {(byte) 0x89, 'P', 'N'}),
+            Arguments.of((Object) new byte[0]));
+    }
+
+    @Test
+    void upload_listWithOneBadFile_storesNothing() {
+        when(storageProvider.getIfAvailable()).thenReturn(storage);
+        when(properties.getBucket()).thenReturn(BUCKET);
+        List<MultipartFile> files = List.of(
+            new MockMultipartFile("a", "a.png", "image/png", PNG),
+            new MockMultipartFile("b", "b.png", "image/png", "not an image".getBytes(StandardCharsets.UTF_8)));
+
+        assertThrows(BadRequestException.class, () -> service.upload(files));
+        verify(storage, never()).create(any(BlobInfo.class), any(byte[].class));
     }
 
     @Test
@@ -89,8 +140,8 @@ class GcsFileServiceTest {
         enabled();
         when(properties.getPrefix()).thenReturn("");
         List<MultipartFile> files = List.of(
-            new MockMultipartFile("a", "a.jpg", "image/jpeg", new byte[] {1}),
-            new MockMultipartFile("b", "b.jpg", "image/jpeg", new byte[] {2}));
+            new MockMultipartFile("a", "a.jpg", "image/jpeg", JPEG),
+            new MockMultipartFile("b", "b.gif", "image/gif", GIF));
 
         List<String> urls = service.upload(files);
 
@@ -102,9 +153,7 @@ class GcsFileServiceTest {
     void upload_ioError_throwsNotSavedException() throws IOException {
         when(storageProvider.getIfAvailable()).thenReturn(storage);
         when(properties.getBucket()).thenReturn(BUCKET);
-        when(properties.getPrefix()).thenReturn("");
-        when(multipartFile.getOriginalFilename()).thenReturn("file.jpg");
-        when(multipartFile.getInputStream()).thenThrow(new IOException("error"));
+        when(multipartFile.getBytes()).thenThrow(new IOException("error"));
 
         assertThrows(NotSavedException.class, () -> service.upload(multipartFile));
     }
