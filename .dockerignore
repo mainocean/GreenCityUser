@@ -1,0 +1,11 @@
+.git
+**/target
+.idea
+*.iml
+docs-photos
+.env*
+Dockerfile
+compose*.yml
+chart-test
+greencity-user-chart
+greencity-alloy-chart
