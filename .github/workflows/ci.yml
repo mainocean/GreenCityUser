@@ -213,8 +213,10 @@ jobs:
 
   publish:
     name: publish / artifact-registry
-    # Skipped cleanly until the GCP infrastructure (GC-05) and variables exist.
-    if: ${{ github.event_name == 'push' && vars.GCP_WIF_PROVIDER != '' }}
+    # Skipped cleanly until the GCP variables exist. Pushes to dev publish; a
+    # manual run publishes only from dev too (GCP allows writes only for
+    # mainocean/GreenCityUser@refs/heads/dev), e.g. to republish without a commit.
+    if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/dev' && vars.GCP_WIF_PROVIDER != '' }}
     needs: [maven, trivy-fs, docker]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
