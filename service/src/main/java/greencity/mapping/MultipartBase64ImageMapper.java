@@ -14,7 +14,6 @@ import javax.imageio.ImageIO;
 import org.apache.commons.fileupload.FileItem;
 import org.apache.commons.fileupload.disk.DiskFileItem;
 import org.apache.commons.io.IOUtils;
-import static org.apache.tomcat.util.codec.binary.Base64.decodeBase64;
 import org.modelmapper.AbstractConverter;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,7 +30,7 @@ public class MultipartBase64ImageMapper extends AbstractConverter<String, Multip
     public MultipartFile convert(String image) {
         String imageToConvert = image.substring(image.indexOf(',') + 1);
         File tempFile = new File("tempImage.jpg");
-        byte[] imageByte = decodeBase64(imageToConvert);
+        byte[] imageByte = java.util.Base64.getMimeDecoder().decode(imageToConvert);
         try (ByteArrayInputStream bis = new ByteArrayInputStream(imageByte)) {
             BufferedImage bufferedImage = ImageIO.read(bis);
             ImageIO.write(bufferedImage, "png", tempFile);
