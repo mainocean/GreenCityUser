@@ -37,6 +37,8 @@
         <bouncycastle.version>1.87</bouncycastle.version>
         <!-- postgresql 42.7.8: CVE-2024-1597 (CRITICAL) in 42.6.0 -->
         <postgresql.version>42.7.8</postgresql.version>
+        <!-- GC-21: Google Cloud client versions (google-cloud-storage for user files) -->
+        <google.cloud.libraries.bom.version>26.93.0</google.cloud.libraries.bom.version>
         <junit-jupiter.version>5.10.1</junit-jupiter.version>
         <mockito-junit-jupiter.version>5.7.0</mockito-junit-jupiter.version>
         <mockito-core.version>5.2.0</mockito-core.version>
@@ -60,6 +62,21 @@
                 <version>2025.0.3</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <!-- GC-21: Google Cloud client versions (google-cloud-storage for user files) -->
+            <dependency>
+                <groupId>com.google.cloud</groupId>
+                <artifactId>libraries-bom</artifactId>
+                <version>${google.cloud.libraries.bom.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- GC-21: Spring Boot does not manage BouncyCastle, so the property
+                 alone did not apply; pin the artifact pulled in by spring-cloud-starter -->
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcprov-jdk18on</artifactId>
+                <version>${bouncycastle.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

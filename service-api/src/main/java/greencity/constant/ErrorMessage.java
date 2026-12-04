@@ -74,8 +74,8 @@ public class ErrorMessage {
     public static final String WEBCLIENT_CONNECTION_TIMEOUT_NOT_SET = "webclient connection timeout not set.";
     public static final String WEBCLIENT_RESPONSE_TIMEOUT_NOT_SET = "webclient response timeout not set.";
     public static final String CLIENT_ADDRESS_NOT_SET = "client address not set.";
-    public static final String AZURE_CONNECTION_STRING_NOT_SET = "azure connection string not set.";
-    public static final String AZURE_CONTAINER_NAME_NOT_SET = "azure container name not set.";
+    public static final String FILES_BUCKET_NOT_SET = "files gcs bucket not set.";
+    public static final String FILE_STORAGE_DISABLED = "File storage is disabled: ";
     public static final String GOOGLE_API_KEY_NOT_SET = "google api key not set.";
     public static final String SENDER_EMAIL_ADDRESS_NOT_SET = "sender email address not set.";
     public static final String GREENCITY_OFFICE_EMAIL_ADDRESS_NOT_SET = "greencity office email address not set.";
