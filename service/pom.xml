@@ -150,7 +150,7 @@
         <dependency>
             <groupId>com.google.http-client</groupId>
             <artifactId>google-http-client-jackson2</artifactId>
-            <version>1.38.1</version>
+            <!-- version from libraries-bom, in step with google-cloud-storage (GC-21) -->
         </dependency>
         <dependency>
             <groupId>org.eclipse.jgit</groupId>
