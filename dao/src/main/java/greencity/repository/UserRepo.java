@@ -273,7 +273,7 @@ public interface UserRepo extends JpaRepository<User, Long>, JpaSpecificationExe
      */
     @Query(value = """
             SELECT new greencity.dto.user.UserRegistrationStatisticDto(
-                FUNCTION('DATE_TRUNC', :granularity, u.dateOfRegistration) as dateGroup,
+                CAST(FUNCTION('DATE_TRUNC', :granularity, u.dateOfRegistration) AS LocalDateTime) as dateGroup,
                 COUNT(u.id))
             FROM User u
             WHERE u.dateOfRegistration >= :startDate
